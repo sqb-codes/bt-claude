@@ -28,19 +28,27 @@ class ClaudeClient:
         self.model = CLAUDE_MODEL
         self.max_tokens = MAX_TOKENS
 
-    def generate_response(self, user_prompt:str, system_prompt:str) -> str:
+    def generate_response(self, 
+                          user_prompt:str, 
+                          system_prompt:str, 
+                          conversation_history: list[dict[str, str]]) -> str:
+        
         if not user_prompt:
             raise ValueError("User prompt is missing")
 
+        messages = list(conversation_history or [])
+
         try:
+            messages.append({
+                "role": "user",
+                "content": user_prompt
+            })
             # Send request using Messages API
             response = self.client.messages.create(
                 model=self.model,
                 system=system_prompt,
                 max_tokens=self.max_tokens,
-                messages=[
-                    {'role': 'user', 'content': user_prompt}
-                ],
+                messages=messages,
                 # stream=True
             )
 
