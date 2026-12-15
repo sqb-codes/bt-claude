@@ -11,7 +11,7 @@ import anthropic
 
 from config import (
     ANTHROPIC_API_KEY,
-    CLAUDE_MODEL,
+    CLAUDE_DEFAULT_MODEL,
     MAX_TOKENS
 )
 
@@ -25,8 +25,38 @@ class ClaudeClient:
         Initialize the Anthropic SDK client
         """
         self.client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        self.model = CLAUDE_MODEL
+        self.model = CLAUDE_DEFAULT_MODEL
         self.max_tokens = MAX_TOKENS
+
+    def request_tool_selection(
+        self,
+        user_prompt: str,
+        tools: list[dict],
+        system_prompt: str,
+        model: str | None = None
+    ):
+        """
+        Ask Claude to decide whether to use one of the supplied tools.
+
+        Unlike generate_response(), this method returns the complete
+        API response so we can inspect tool_use blocks.
+        """
+
+        response = self.client.messages.create(
+            model=model or self.model,
+            max_tokens=1024,
+            system=system_prompt,
+            messages=[
+                {
+                    "role": "user",
+                    "content": user_prompt
+                }
+            ],
+            tools=tools,
+            tool_choice={"type": "auto"}
+        )
+
+        return response
 
     def generate_response(self, 
                           user_prompt:str, 
