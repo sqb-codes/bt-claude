@@ -75,3 +75,445 @@ Equipment: P-204
 Datasheet MAWP: 16 bar(g) 
 Project specification minimum rating: 20 bar(g)
 
+
+Multi-turn conversation and Conversation History
+[
+    {
+        "role": "user",
+        "content": "Explain different findings"
+    },
+    {
+        "role": "assistant",
+        "content": "AI response....."
+    },
+    {
+        "role": "user",
+        "content": "What are its main components ?"
+    }
+]
+
+
+Model Selection and Model Routing
+Tool Use
+python -m tests.test_claude_tool_selection
+
+=============================
+
+Claude Code
+
+/status
+- information like model, session, working directory, version
+
+Built-in Tools
+Read - Read content of any file
+Write - Create or overwrite
+Edit - modify existing files
+Glob - Search file contents
+Bash - Execute terminal commands
+Task - Delegate work to Sub-agents
+WebSearch - Search the web
+WebFetch - Retrieve the web content
+
+Find where Claude API calls are implemented in our project and explain the implementation
+
+Glob - Locate Python Files
+Grep - Search for Anthropic, messages.create
+Read - Inspect the relevent implementation
+Task - Optionally delegates a separate analysis
+Final response - Explain the implementation
+
+Use Glob to identify:
+1. All Python files
+2. All test files
+3. All files inside the prompts directory
+
+Do not modify anything
+Explain how glob pattern worked here
+
+Manage permissions
+/permissions
+
+Create .claude/settings.local.json
+
+Checkpoints, Rewind & Session Management
+- Claude can create automatic checkpoints before file modifications
+
+Context window, Compaction & Cost management
+/context - inspect the current context usage
+/compact - summarize the conversation and free context space
+/cost - inspect the cost usage and information
+
+Code Development Workflow
+Explore
+Plan
+Code
+Test
+Review
+Commit
+
+
+Exploration prompt:
+We are preparing to implement one meaningful enhancement in our existing project.
+First, explore the complete project and understand its current implementation.
+Analyze:
+1. Existing architecture and major components.
+2. Current API endpoints and business logic.
+3. Anthropic API integration and model configuration.
+4. Agent execution and tool-calling workflow.
+5. Document processing and RAG implementation.
+6. Existing validation, error handling, and logging.
+7. Test coverage and potential gaps.
+Then identify three practical enhancement opportunities based on the actual codebase.
+For each opportunity, explain:
+* What problem it solves.
+* Which existing components would be affected.
+* Which files may need modification.
+* Expected implementation complexity.
+* How we can test it.
+Recommend the single best enhancement for a practical, production-oriented implementation.
+IMPORTANT:
+* Do not modify any files.
+* Do not create new files.
+* Do not implement anything.
+* Base recommendations on the actual repository, not assumptions.
+* Wait for my approval before proceeding.
+
+
+
+Plan the implementation
+First move to plan mode then run prompt
+
+Based on your repository exploration and the enhancement you recommended, prepare a detailed implementation plan.
+Before finalizing the plan, investigate the relevant existing files and understand their dependencies.
+The plan must include:
+1. Feature objective and expected behavior.
+2. Current implementation and identified gap.
+3. Proposed architecture and component interactions.
+4. Exact existing files that need modification.
+5. New files required, if any, with their purpose.
+6. API changes, request/response schemas, and validation requirements.
+7. Error handling and edge cases.
+8. Security considerations.
+9. Unit and integration testing strategy.
+10. Execution commands for verification.
+11. Potential regression risks.
+Implementation constraints:
+* Follow the existing project architecture and coding conventions.
+* Reuse existing services, utilities, and schemas wherever possible.
+* Avoid unnecessary dependencies.
+* Do not duplicate existing functionality.
+* Keep the implementation modular and maintainable.
+* Do not modify any files yet.
+Present the plan in logical implementation phases, with clear acceptance criteria for each phase.
+
+Code Implementation Prompt:
+The implementation plan has been reviewed and approved.
+Now implement the approved enhancement in our existing project.
+Implementation guidelines:
+1. Follow the approved implementation plan.
+2. Implement one logical phase at a time.
+3. Before modifying a file, inspect its current implementation.
+4. Follow existing naming conventions and architecture.
+5. Reuse existing services, schemas, utilities, and components.
+6. Add appropriate input validation and error handling.
+7. Add logging where it is useful.
+8. Add meaningful code comments explaining important logic.
+9. Do not introduce unnecessary dependencies.
+10. Do not modify unrelated functionality.
+After completing each logical phase:
+* Explain what was implemented.
+* List the files created or modified.
+* Explain important implementation decisions.
+* Identify any deviation from the approved plan.
+* Run relevant checks where possible.
+Do not skip tests.Do not claim success without verification.
+Start with the first implementation phase and proceed incrementally. Stop if you encounter an architectural decision that requires my approval.
+
+
+Testing prompt:
+Now verify the enhancement implemented in our existing project.
+First inspect the implementation and identify the relevant existing test framework and test commands.
+Then:
+1. Run the existing test suite.
+2. Run tests related to the newly implemented feature.
+3. Add missing unit tests for important business logic.
+4. Add integration tests for affected API endpoints or components, wherever applicable.
+5. Test valid inputs.
+6. Test invalid and missing inputs.
+7. Test boundary conditions.
+8. Test expected failure scenarios.
+9. Verify that existing functionality has not regressed.
+For each test:
+* Explain what is being tested.
+* Show the command executed.
+* Report the actual result.
+* Identify failures and their root causes.
+If a test fails, investigate and fix the root cause rather than weakening or deleting the test.
+Do not skip tests or claim success without execution.
+
+Review Prompt:
+Act as a Senior Software Engineer performing a production-level code review.
+Review the enhancement we just implemented.
+Inspect the complete Git diff and relevant surrounding code.
+Focus on:
+1. Correctness: Logic errors, incorrect assumptions, and unexpected behavior.
+2. Security: Authentication, authorization, input validation, secrets exposure, and unsafe operations.
+3. Error handling: Missing exception handling, incorrect error responses, and unhandled failures.
+4. Performance: Unnecessary API calls, inefficient algorithms, excessive resource usage, and redundant processing.
+5. Maintainability: Code duplication, poor abstractions, naming, and modularity.
+6. Testing: Missing test scenarios and weak assertions.
+7. Compatibility: Potential impact on existing functionality.
+For every finding, provide:
+* Severity: Critical / High / Medium / Low.
+* Exact file and line number.
+* Description of the issue.
+* Why it matters.
+* Recommended correction.
+Prioritize actionable findings over stylistic preferences.
+Do not modify any files.Do not automatically fix findings.Do not report hypothetical issues without supporting evidence.
+At the end, provide a review verdict:
+* APPROVED
+* APPROVED WITH MINOR CHANGES
+* CHANGES REQUIRED
+Wait for my approval before making any corrections.
+
+
+Commit prompt:
+Prepare our completed enhancement for a Git commit.
+First inspect:
+* Current Git branch.
+* Git working tree status.
+* Complete unstaged and staged diffs.
+* Test results.
+* Code review findings and their resolution status.
+Then:
+1. Identify the exact files that belong to this enhancement.
+2. Identify unrelated changes that must not be included.
+3. Check for accidentally included secrets or generated files.
+4. Recommend an appropriate conventional commit message.
+5. Prepare a concise summary of the changes.
+6. Prepare a pull request description containing:
+    * Objective
+    * Changes implemented
+    * Technical approach
+    * Testing performed
+    * Important considerations
+Do not stage, commit, push, or create a pull request.
+Wait for my approval.
+
+
+=======================================
+
+Claude.md
+/init
+- store project information and structure
+- import source directories
+- testing commands
+- coding conventions
+- important dependencies
+
+
+Review the CLAUDE.md file you just generated.
+Compare every instruction against the actual project implementation.
+Check:
+1. Are the technology stack and versions accurate?
+2. Is the architecture description correct?
+3. Are the file paths and directory names correct?
+4. Are the installation and execution commands valid?
+5. Are the test commands accurate?
+6. Are any important architectural decisions missing?
+7. Are there any assumptions that you could not verify?
+Identify incorrect, incomplete, or unnecessary instructions.
+Do not modify CLAUDE.md yet.
+Present your findings and recommend corrections.
+
+Now customize the CLAUDE.md based on actual repository.
+First, use the existing CLAUDE.md and your repository exploration to establish accurate project-specific instructions.
+Organize the file into these sections:
+1. Project Overview
+    * Project purpose
+    * Major capabilities
+    * Primary users
+2. Technology Stack
+    * Actual languages and frameworks
+    * Important libraries and integrations
+3. Architecture
+    * Backend structure
+    * Frontend structure, if applicable
+    * API and service responsibilities
+    * AI/LLM integration
+    * Data and document processing flow
+4. Development Guidelines
+    * Follow existing architectural patterns.
+    * Reuse existing services and utilities.
+    * Avoid unnecessary dependencies.
+    * Keep business logic separate from API routes.
+    * Add meaningful comments for non-obvious logic.
+    * Avoid unrelated changes.
+5. Testing and Verification
+    * Actual installation and execution commands.
+    * Actual test commands.
+    * Linting and formatting commands, if configured.
+    * Require verification after code changes.
+6. Security Guidelines
+    * Never expose API keys or credentials.
+    * Never commit environment files containing secrets.
+    * Validate external inputs.
+    * Follow existing authentication and authorization patterns.
+    * Avoid logging sensitive user information.
+7. Important Project Constraints
+    * Record verified architectural decisions.
+    * Identify important files or areas that require caution.
+    * Document actual limitations and conventions.
+8. Compact Instructions
+    * Preserve important architecture decisions.
+    * Preserve current implementation constraints.
+    * Preserve unresolved issues and testing requirements.
+Important rules:
+* Use only facts verified from the repository.
+* Do not invent technologies, commands, endpoints, or directory paths.
+* Remove duplicate and generic instructions.
+* Keep the file concise and actionable.
+* Do not include secrets or personal information.
+* Do not modify application source code or other project files.
+Update only the root CLAUDE.md file.
+After editing, show me the complete updated file and explain the important changes.
+
+
+Global vs Project level instructions
+- Project A: Python + FastAPI
+- Project B: React + NodeJS
+- Project C: LangChain + RAG
+
+Scope:
+- Managed - Organization controlled - Company wide policies
+- Global - ~/.claude/CLAUDE.md - Personal preferences across projects
+- Project - ./CLAUDE.md - Shared project instructions
+- Local Project - ./CLAUDE.local.md - Your private instruction for one project
+
+Global - How you generally want Claude to work ?
+Project - How Claude must work within this particular repo ?
+Local - Your personal project specific preferences
+
+
+Create Global Instructions
+mkdir -p ~/.claude
+ls -la ~/.claude/CLAUDE.md
+touch ~/.claude/CLAUDE.md
+nano ~/.claude/CLAUDE.md
+
+
+# My Global Claude Code Preferences
+
+## Communication
+- Explain important implementation decisions.
+- Prefer step-by-step guidance for complex tasks.
+- Avoid unnecessary explanations and duplicate code.
+
+## Development
+- Understand existing code before modifying it.
+- Prefer clean, modular, maintainable solutions.
+- Avoid unnecessary dependencies.
+- Explain important non-obvious logic.
+
+## Verification
+- Run relevant tests after code changes.
+- Never claim tests passed without executing them.
+- Explain errors and their root causes.
+
+## Collaboration
+- Ask before making significant architectural changes.
+- Never commit or push without my approval.
+
+
+Project specific private instrcutions
+
+touch CLAUDE.local.md
+
+
+Inspect all currently loaded instructions.
+Identify:
+1. Which instructions come from my global configuration?
+2. Which instructions come from the shared project CLAUDE.md?
+3. Which instructions come from my private CLAUDE.local.md?
+4. Which instructions apply across projects?
+5. Which instructions apply only to this repository?
+Explain how you will handle conflicting instructions.
+Do not modify any files.
+
+
+Nested Claude.md
+project
+- backend
+-- CLAUDE.md
+-- app/
+- frontend
+-- CLAUDE.md
+-- src/
+
+
+Backend - API design, Python conventions, validations, authentication
+Frontend - React components, TypeScript, state management, UI Conventions, styling guidelines
+Tests - Test naming, fixtures, mocking and coverage expectations
+
+========================
+
+1. Git branches and Claude Code sessions
+2. Git Worktrees
+3. Parallel development using multiple Claude code sessions
+4. Delegating tasks to subagents
+5. Managing conflicts and integrating changes
+6. End-to-end parallel development workflow
+
+
+Git Branch vs Claude Code sessions
+Git branch 
+- represents a code development line
+- tracks changes and commits
+Claude session 
+- represents a conversation
+- track prompts, responses and tool activity
+
+
+/branch alternate-branch
+/branch backend-branch
+/branch frontend-branch
+
+git branch --show-current
+git worktree list
+
+claude --worktree docs-task
+claude --worktree dev-task
+claude --worktree test-task
+
+Verify isolation:
+We are working inside a separate Git worktree for the existing project.
+1. Inspect the current working directory and Git branch.
+2. Identify the project architecture and important modules.
+3. Compare this worktree's branch and directory with the main project worktree.
+4. Do not modify any files.
+5. Explain how changes made in this worktree will remain isolated from the main working directory.
+Report your findings clearly.
+
+Identify independent tasks in our existing project
+Act as a Senior Software Architect.
+Analyze our existing project and identify three independent development tasks that could be implemented simultaneously using separate Claude Code sessions and Git worktrees.
+Requirements:
+1. All tasks must belong to our existing project.
+2. Each task should provide meaningful project value.
+3. Each task should ideally modify different files or modules.
+4. Avoid tasks that depend on another task being completed first.
+5. Include the objective, expected files/modules affected, implementation scope, and testing requirements for each task.
+6. Do not modify any files.
+Finally, recommend the best three tasks for a parallel development exercise.
+
+
+git worktree add .claude/worktrees/doc-status  -b feat/document-status-tool 
+git worktree add .claude/worktrees/history-cap -b feat/history-window       
+git worktree add .claude/worktrees/eval-fix    -b fix/engineering-workflow 
+
+
+claude --worktree doc-status
+claude --worktree eval-fix
+claude --worktree history-cap
+

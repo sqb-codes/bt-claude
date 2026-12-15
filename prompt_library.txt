@@ -1,0 +1,105 @@
+I want you to understand this entire project.
+
+The project is BuildWise AI, an engineering
+document intelligence assistant.
+
+Do not modify, create or delete any files.
+
+Perform the following tasks:
+
+1. Identify the project structure.
+2. Identify the application entry point.
+3. Explain how Claude API integration works.
+4. Identify the document processing pipeline.
+5. Explain how agents and tools are organized.
+6. Identify the Pydantic schemas and their purpose.
+7. Identify the testing strategy.
+8. Identify dependencies and configuration.
+9. Identify missing components or incomplete
+   implementations.
+10. Suggest five improvements to make this
+    application production-ready.
+
+For every observation, mention the relevant
+file path.
+
+Do not assume anything that you cannot verify
+from the repository.
+
+
+Exploration prompt:
+We are preparing to implement one meaningful enhancement in our existing project.
+First, explore the complete project and understand its current implementation.
+Analyze:
+1. Existing architecture and major components.
+2. Current API endpoints and business logic.
+3. Anthropic API integration and model configuration.
+4. Agent execution and tool-calling workflow.
+5. Document processing and RAG implementation.
+6. Existing validation, error handling, and logging.
+7. Test coverage and potential gaps.
+Then identify three practical enhancement opportunities based on the actual codebase.
+For each opportunity, explain:
+* What problem it solves.
+* Which existing components would be affected.
+* Which files may need modification.
+* Expected implementation complexity.
+* How we can test it.
+Recommend the single best enhancement for a practical, production-oriented implementation.
+IMPORTANT:
+* Do not modify any files.
+* Do not create new files.
+* Do not implement anything.
+* Base recommendations on the actual repository, not assumptions.
+* Wait for my approval before proceeding.
+
+
+
+Plan the implementation
+First move to plan mode then run prompt
+
+Based on your repository exploration and the enhancement you recommended, prepare a detailed implementation plan.
+Before finalizing the plan, investigate the relevant existing files and understand their dependencies.
+The plan must include:
+1. Feature objective and expected behavior.
+2. Current implementation and identified gap.
+3. Proposed architecture and component interactions.
+4. Exact existing files that need modification.
+5. New files required, if any, with their purpose.
+6. API changes, request/response schemas, and validation requirements.
+7. Error handling and edge cases.
+8. Security considerations.
+9. Unit and integration testing strategy.
+10. Execution commands for verification.
+11. Potential regression risks.
+Implementation constraints:
+* Follow the existing project architecture and coding conventions.
+* Reuse existing services, utilities, and schemas wherever possible.
+* Avoid unnecessary dependencies.
+* Do not duplicate existing functionality.
+* Keep the implementation modular and maintainable.
+* Do not modify any files yet.
+Present the plan in logical implementation phases, with clear acceptance criteria for each phase.
+
+Code Implementation Prompt:
+The implementation plan has been reviewed and approved.
+Now implement the approved enhancement in our existing project.
+Implementation guidelines:
+1. Follow the approved implementation plan.
+2. Implement one logical phase at a time.
+3. Before modifying a file, inspect its current implementation.
+4. Follow existing naming conventions and architecture.
+5. Reuse existing services, schemas, utilities, and components.
+6. Add appropriate input validation and error handling.
+7. Add logging where it is useful.
+8. Add meaningful code comments explaining important logic.
+9. Do not introduce unnecessary dependencies.
+10. Do not modify unrelated functionality.
+After completing each logical phase:
+* Explain what was implemented.
+* List the files created or modified.
+* Explain important implementation decisions.
+* Identify any deviation from the approved plan.
+* Run relevant checks where possible.
+Do not skip tests.Do not claim success without verification.
+Start with the first implementation phase and proceed incrementally. Stop if you encounter an architectural decision that requires my approval.
