@@ -666,3 +666,30 @@ stdio
 - Communication - stdin/stdout
 - Server process - spawned by client
 
+
+Implementation of MCP server
+
+
+Three test prompts
+
+These identifiers come from the dataset itself: TQ IDs TQ-0001, TQ-0002, TQ-0003, and equipment tags P-204, V-118, ST-033, FL-072.
+
+1. Equipment: "Using the buildwise MCP tools, look up equipment P-204 and summarise its design data with citations. Flag any discrepancies or missing information."
+   - Expect citations such as OIC-ME-DS-204 Rev A.
+   - The datasheet MAWP of 16 bar(g) should be flagged against the spec's 20 bar(g).
+   - The missing vendor drawing should be flagged.
+   - Claude should not decide which value governs.
+2. Technical query: "Using buildwise, retrieve technical query TQ-0002 and explain its status, subject and requested clarification."
+   - Expect status Open, subject "Missing pressure rating", and a citation to 06_Technical_Query_Register / TQ_Register row 2-style rows.
+3. Document search: "Search the BuildWise documents for the ST-033 pressure rating and tell me what the sources state."
+   - Expect it to report the rating as missing, cite OIC-PI-SCH-014 Rev C, and not invent a value.
+
+
+=========================
+
+Exercise - Implement the front-end using React:
+1. Create one backend agent and skills. And one front-end agent and skills
+2. Run these two sub-agents parallel
+3. Refactor code and structure into backend and front-end
+4. Refactor backend code and add FastAPI
+5. Implement front-end and test end to end
