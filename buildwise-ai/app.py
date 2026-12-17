@@ -1,45 +1,95 @@
-from core.claude_client import ClaudeClient
-from pathlib import Path
-from core.engineering_workflow import analyse_engineering_information
-from core.conversation_manager import ConversationManager
+import logging
 
-def load_system_prompt():
-    # Resolve the project root from this python file
-    project_root = Path(__file__).resolve().parent
-    prompt_path = project_root / "prompts" / "system_prompt.txt"
+from core.buildwise_agent import BuildWiseAgent
+from document_engine import get_document_store
+from prompt_loader import load_system_prompt
 
-    if not prompt_path:
-        raise FileNotFoundError(f"System prompt not found: {prompt_path}")
+EXIT_COMMANDS = {"exit", "quit"}
 
-    return prompt_path.read_text(encoding="utf-8")
+PROJECT_LOGGERS = ("__main__", "app", "core", "tools", "document_engine", "prompt_loader")
+
+# These can log full request bodies at DEBUG, so they never go below WARNING.
+THIRD_PARTY_LOGGERS = ("anthropic", "httpx", "httpx2", "httpcore")
+
+logger = logging.getLogger(__name__)
+
+
+def configure_logging(level: str):
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+
+    for name in PROJECT_LOGGERS:
+        logging.getLogger(name).setLevel(level)
+
+    third_party_level = max(logging.WARNING, logging.getLevelName(level))
+    for name in THIRD_PARTY_LOGGERS:
+        logging.getLogger(name).setLevel(third_party_level)
 
 
 def main():
     print("===Buildwise AI===")
 
     try:
-        claude = ClaudeClient()
-        conversation = ConversationManager(claude)
-        system_prompt = load_system_prompt()
-        while True:
-            user_task = input("Ask a question to Buildwise AI: ")
-            if user_task == "exit" or user_task == "quit":
-                break
-            if user_task.lower() == "/reset":
-                conversation.clear_history()
+        # config raises at import on missing or invalid settings, so it is
+        # imported here to report them without a traceback.
+        from config import LOG_LEVEL, MAX_HISTORY_TURNS, MAX_TOOL_ROUNDS
+        from core.claude_client import ClaudeClient
 
-            answer = conversation.send_message(
-                user_message=user_task,
-                system_prompt=system_prompt
-            )
-            print("Buildwise AI: ")
-            print(answer)
+        configure_logging(LOG_LEVEL)
 
-            print("Conversation message:")
-            print(conversation.get_message_count())
-            
-    except (RuntimeError, ValueError) as err:
-        print("Application error: ",err)
+        # Index the documents up front so a missing or unreadable dataset
+        # fails at startup instead of on the first tool call.
+        store = get_document_store()
+        # load_errors holds only user-safe reasons; the store logs raw details.
+        for file_name, error in store.load_errors.items():
+            print(f"Warning: {file_name}: {error}")
+
+        agent = BuildWiseAgent(
+            ClaudeClient(),
+            system_prompt=load_system_prompt(),
+            max_tool_rounds=MAX_TOOL_ROUNDS,
+            max_history_turns=MAX_HISTORY_TURNS
+        )
+
+    except (RuntimeError, ValueError, OSError) as err:
+        print(f"Application error: {err}")
+        return
+
+    while True:
+        try:
+            user_task = input("Ask a question to Buildwise AI: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print()
+            break
+
+        if user_task.lower() in EXIT_COMMANDS:
+            break
+
+        if user_task.lower() == "/reset":
+            agent.clear_history()
+            print("Conversation cleared.")
+            continue
+
+        try:
+            answer = agent.chat(user_task)
+        except RuntimeError as err:
+            # The agent leaves history unchanged on failure, so the user can retry.
+            print(f"Request failed: {err}")
+            continue
+        except KeyboardInterrupt:
+            print("\nRequest cancelled.")
+            continue
+        except Exception:
+            # Keep details in the local log; the user only sees a generic message.
+            logger.exception("Unexpected error while answering a question")
+            print("Request failed: an unexpected error occurred. Please try again.")
+            continue
+
+        print("====Buildwise AI====")
+        print(answer)
+
 
 if __name__ == "__main__":
     main()

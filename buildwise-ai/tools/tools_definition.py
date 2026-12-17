@@ -6,7 +6,7 @@ This file describes the tools that Claude is allowed to use.
 Important:
 1. These are tool descriptions, not implementations.
 2. Claude reads these definitions to understand available tools.
-3. Python will execute the actual functions in a later exercise.
+3. core/tool_executor.py maps each name to its Python handler.
 """
 
 BUILDWISE_TOOLS = [
@@ -18,7 +18,8 @@ BUILDWISE_TOOLS = [
             "Retrieve engineering information about an equipment item "
             "from the Orion Industrial Complex (OIC) project dataset. "
             "Use this when the user asks about an equipment tag, "
-            "equipment specifications, or equipment details."
+            "equipment specifications, or equipment details. "
+            "Results include source citations."
         ),
 
         "input_schema": {
@@ -27,6 +28,7 @@ BUILDWISE_TOOLS = [
             "properties": {
                 "equipment_tag": {
                     "type": "string",
+                    "maxLength": 20,
                     "description": (
                         "The equipment tag, for example P-204, "
                         "V-118, or ST-033."
@@ -45,7 +47,8 @@ BUILDWISE_TOOLS = [
             "Retrieve the status and available details of a technical "
             "query (TQ) from the OIC Technical Query Register. "
             "Use this when the user asks about a technical query, "
-            "its status, or its resolution."
+            "its status, or its resolution. "
+            "Results include source citations."
         ),
 
         "input_schema": {
@@ -54,8 +57,9 @@ BUILDWISE_TOOLS = [
             "properties": {
                 "query_id": {
                     "type": "string",
+                    "maxLength": 20,
                     "description": (
-                        "The technical query identifier."
+                        "The technical query identifier, for example TQ-0001."
                     )
                 }
             },
@@ -71,7 +75,8 @@ BUILDWISE_TOOLS = [
             "Search the available OIC engineering documents for "
             "information relevant to a user's question. "
             "Use this when the answer requires searching project "
-            "specifications, datasheets, schedules, or guidelines."
+            "specifications, datasheets, schedules, or guidelines. "
+            "Results include source citations."
         ),
 
         "input_schema": {
@@ -80,6 +85,7 @@ BUILDWISE_TOOLS = [
             "properties": {
                 "search_query": {
                     "type": "string",
+                    "maxLength": 200,
                     "description": (
                         "The engineering topic, equipment tag, "
                         "or information to search for."
