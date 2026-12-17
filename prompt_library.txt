@@ -103,3 +103,493 @@ After completing each logical phase:
 * Run relevant checks where possible.
 Do not skip tests.Do not claim success without verification.
 Start with the first implementation phase and proceed incrementally. Stop if you encounter an architectural decision that requires my approval.
+
+
+
+Sub-agent task delegation prompt:
+Act as the lead developer and delegate the following three independent tasks to specialized subagents.
+Subagent 1 – Architecture Explorer:
+* Explore the existing project architecture.
+* Identify important modules and their responsibilities.
+* Report architectural concerns.
+Subagent 2 – Test Coverage Analyst:
+* Inspect the existing test suite.
+* Identify modules with insufficient test coverage.
+* Recommend important missing test cases.
+* Do not modify tests.
+Subagent 3 – Security Reviewer:
+* Review authentication, authorization, input validation and sensitive-data handling.
+* Identify potential security weaknesses.
+* Do not modify any files.
+Instructions:
+1. Use subagents for all three tasks.
+2. Run independent investigations in parallel where possible.
+3. Keep the main conversation focused on coordinating the work.
+4. Do not modify any project files.
+5. Wait for all three reports.
+6. Present a consolidated report with findings from each subagent.
+Clearly identify which work was performed by each subagent.
+
+
+Create custom subagents with this prompt:
+We are creating reusable custom subagents for our existing project.
+First inspect the existing .claude/ directory and check whether an agents directory or agent definitions already exist. Do not overwrite existing definitions.
+
+
+Create these three project-level custom subagents inside .claude/agents/.
+1. code-reviewer.md
+Name: code-reviewer
+Description: Reviews application code for maintainability, readability, architecture, performance and coding standards. Use after code changes.
+Tools: Read, Grep, Glob
+Instructions: Review code, identify issues, explain their impact and recommend specific improvements. Never modify files.
+2. test-analyst.md
+Name: test-analyst
+Description: Analyzes test coverage, testing strategy and missing test cases. Use when reviewing test quality or planning tests.
+Tools: Read, Grep, Glob
+Instructions: Understand the existing testing framework, identify coverage gaps and recommend meaningful test cases. Never modify files or execute commands.
+3. security-auditor.md
+Name: security-auditor
+Description: Reviews application security, authentication, authorization, input validation and sensitive-data handling.
+Tools: Read, Grep, Glob
+Instructions: Perform a read-only security review. Report findings with severity, affected files, potential impact and remediation recommendations. Never modify files.
+
+Requirements:
+* Use valid Claude Code YAML frontmatter.
+* Include a clear, detailed system prompt in each file.
+* Keep all three agents read-only by restricting their tools.
+* Follow existing project conventions.
+* Do not modify application source code.
+* Do not overwrite existing agent definitions.
+* Show me the complete contents of all created files.
+After creating them, explain how Claude Code discovers these agents.
+
+
+Test your custom agents:
+
+Test 1 – Code Reviewer:
+Use the code-reviewer subagent to review the most important recently modified application modules.
+Identify:
+* Code quality issues
+* Maintainability problems
+* Potential performance concerns
+* Recommended improvements
+Do not modify any files.
+
+Test 2 – Test Analyst:
+Use the test-analyst subagent to analyze our existing test suite.
+Identify:e conflicting f
+* Important modules with insufficient tests
+* Missing positive and negative test scenarios
+* Edge cases
+* Recommended testing priorities
+Do not modify or execute anything.
+
+Test 3 – Security Auditor:
+Use the security-auditor subagent to perform a read-only security review of our existing project.
+Focus on:
+* Authentication and authorization
+* Input validation
+* Sensitive data exposure
+* API security
+* Error handling
+Classify findings by severity and recommend remediation.
+Do not modify any files.
+
+
+Delegate the above concerns and code issues that you found in test analysis,
+code review and security audit to 3 different subagents that will do the
+changes in 3 worktrees parallely. Analyse the existing worktrees and assign
+one subagent to one worktree. Apply the changes and resolve all the code
+issues mentioned above. At the end summarise the changes done in each
+worktree.
+
+Merge and resolve conflict
+Act as a Senior Git and Software Engineering Expert. You have to merge the changes implemented in 3 worktrees in dev-branch.
+1. Inspect the conflicting files (if any) and understand implementations.
+2. Explain why each conflict occurred.
+3. Identify the intended behavior of both versions.
+4. Recommend a combined implementation that preserves the requirements of both tasks.
+5. Check for duplicated logic, broken dependencies and architectural inconsistencies.
+6. Do not blindly select ours or theirs.
+7. Do not discard functionality without explaining why.
+First explain your proposed resolution and wait for my approval before modifying files.
+After approval, resolve the conflicts and run the relevant tests.
+
+
+Create your first skill:
+We are implementing our first Claude Code Skill in our existing project.
+Before making changes:
+1. Inspect the existing .claude/ directory.
+2. Check whether .claude/skills/ already exists.
+3. Check for any existing code-review skill.
+4. Do not overwrite existing skills.
+Create a project-level Skill at:
+.claude/skills/code-review/SKILL.md
+Skill metadata:
+* name: code-review
+* description: Performs a comprehensive code review of application changes, covering code quality, maintainability, architecture, security and testing.
+The Skill should implement this workflow:
+1. Inspect the current Git branch and working-tree status.
+2. Identify recently modified files and review their diffs.
+3. Understand the relevant project architecture and coding conventions.
+4. Delegate code quality analysis to the existing code-reviewer subagent.
+5. Delegate security analysis to the existing security-auditor subagent.
+6. Delegate test coverage analysis to the existing test-analyst subagent.
+7. Consolidate all findings.
+8. Classify findings as Critical, High, Medium or Low.
+9. Provide file names, relevant code locations, explanations and recommended fixes.
+10. Provide an overall review verdict.
+Important restrictions:
+* Never modify application source code.
+* Never commit or push changes.
+* Do not claim tests passed unless they were actually executed.
+* If the custom subagents are unavailable, report that instead of pretending delegation occurred.
+* Preserve existing project conventions.
+Keep the Skill reusable and well structured.
+After creating it:
+1. Show me the complete SKILL.md.
+2. Explain how to invoke it.
+3. Explain how Claude can automatically discover it.
+Do not create any other files.
+
+Upgrade code-review skills:
+We are upgrading our existing custom Skill:
+.claude/skills/code-review/SKILL.md
+First inspect its complete contents.
+Update its YAML frontmatter with these properties:
+name: code-review
+description: Reviews specified files, directories or current Git changes for code quality, architecture, security and test coverage.
+argument-hint: "[file-or-directory]"
+disable-model-invocation: true
+user-invocable: true
+allowed-tools:
+* Read
+* Grep
+* Glob
+* Bash(git status *)
+* Bash(git diff *)
+effort: high
+Do not change the existing review workflow unnecessarily.
+Update the Skill instructions to support two execution modes:
+Mode 1 – Targeted Review:
+If the user supplies a file or directory, review that target and its relevant dependencies.
+Mode 2 – Git Change Review:
+If no argument is supplied, inspect the current Git status and review the changed files and relevant diffs.
+For both modes:
+* Use the existing code-reviewer, test-analyst and security-auditor subagents where appropriate.
+* Do not modify application files.
+* Do not commit or push.
+* Clearly report findings and severity.
+Validate the YAML structure and explain every frontmatter property.
+Do not modify any other files.
+
+Testing superpower skills:
+I want to improve our existing application.
+Use the Superpowers brainstorming workflow to help me identify and design meaningful improvements.
+First, understand the existing project and ask me clarifying questions one at a time.
+Do not write code or modify files. Focus on requirements, possible approaches, trade-offs and design.
+
+
+Inspect existing project configuration:
+Inspect the existing Claude Code hook configuration in our project.
+1. Check whether .claude/settings.json exists.
+2. Check whether hooks are already configured.
+3. Identify existing project-level permissions and settings.
+4. Explain where project-level and local hooks should be configured.
+5. Recommend 3 useful hooks for our existing application.
+Do not create or modify any files.
+Be careful not to overwrite existing settings.
+
+
+Identify the formatter:
+Inspect our existing project to prepare an automatic formatting hook.
+1. Identify the formatter currently used by the project.
+2. Inspect scripts and relevant configuration files.
+3. Identify which file extensions can safely be formatted.
+4. Recommend a PostToolUse hook that runs after Claude's Write and Edit operations.
+5. Ensure it only formats supported files and does not modify unrelated files.
+6. Preserve all existing Claude Code settings.
+Do not modify any files yet.
+Show me the exact proposed hook configuration and explain how it works.
+
+
+Implement the hook safely:
+Implement the recommended Python formatting hook based on your reviewed proposal.
+Decisions:
+1. Merge the hook into the existing .claude/settings.local.json. Preserve every existing setting. Also create  .claude/settings.json and add the hook.
+2. Use the Write|Edit matcher initially.
+3. Install and pin Ruff in the project's development dependencies.
+4. Create .claude/hooks/format_python.py.
+5. Preserve the project's existing file exclusions and path safety checks.
+6. Do not run a repository-wide formatting operation.
+7. Do not modify any existing application source files.
+Before implementation:
+* Verify the actual virtual environment path.
+* Verify the Python version.
+* Check the current Git working tree.
+* Show me the exact files you intend to modify.
+After implementation:
+* Validate the JSON configuration.
+* Test the hook against one Python file.
+* Test that a .txt prompt file remains untouched.
+* Run the relevant existing tests.
+* Report all changes.
+Do not commit or push anything.
+
+
+PreToolUse hook analysis prompt:
+Let's implement a PreToolUse safety hook in our existing project.
+First, inspect our current Claude Code configuration and existing hooks.
+Identify potentially destructive operations that should require protection, such as:
+* rm -rf
+* git reset --hard
+* git clean -fd
+* git push --force
+* destructive database operations
+Recommend a safe PreToolUse hook design that:
+1. Intercepts Bash tool executions.
+2. Inspects the command before execution.
+3. Blocks only clearly identified dangerous commands.
+4. Allows normal development commands.
+5. Provides a clear reason when blocking an operation.
+6. Does not interfere with existing permissions or the automatic formatting hook.
+Explain possible false positives and limitations.
+Do not create or modify any files yet. Show the proposed implementation.
+
+
+Implementation of PreToolUse hook:
+Implement a PreToolUse safety hook in our existing project.
+Requirements:
+1. Create a Python script at .claude/hooks/safety_guard.py.
+2. Configure it for the PreToolUse event with the Bash matcher.
+3. Read the Claude Code hook JSON payload from stdin.
+4. Inspect tool_input.command.
+5. Block clearly dangerous commands, including:
+    * rm -rf
+    * git reset --hard
+    * git clean -fd
+    * git push --force
+6. Return exit code 2 when blocking a command, with a clear explanation.
+7. Return exit code 0 for allowed commands.
+8. Avoid broad substring matching that blocks harmless commands.
+9. Preserve the existing PostToolUse formatting hook and all current settings.
+10. Do not change application source code.
+Important:
+* Do not execute any destructive command during testing.
+* Test the script using simulated JSON payloads through stdin.
+* Test both blocked and allowed commands.
+* Validate the merged Claude Code configuration.
+* Do not commit or push anything.
+
+
+Stop Hook Use:
+Implement a Stop hook in our existing project.
+Objective:
+Validate the project's state before Claude finishes a development task.
+Requirements:
+1. Create .claude/hooks/stop_validator.py.
+2. Configure it for the Stop event.
+3. Inspect the existing project and identify the appropriate lightweight validation commands.
+4. For this Python project, consider:
+    * Python syntax validation.
+    * Existing pytest test suite.
+5. Do not run expensive or destructive operations.
+6. If validation passes, allow Claude to stop.
+7. If validation fails, return a blocking decision with concise feedback so Claude can investigate and fix the issue.
+8. Prevent infinite validation loops. Respect the Stop hook's stop_hook_active field.
+9. Use the documented Claude Code Stop hook JSON protocol.
+10. Preserve all existing settings and hooks.
+Testing:
+* Test the validator with simulated successful and failed scenarios.
+* Do not deliberately break application source files.
+* Validate the final settings configuration.
+* Do not commit or push anything.
+
+
+
+Test skills, hooks in one prompt:
+Act as a Senior Claude Code Engineer and QA Automation Specialist.
+I have implemented multiple custom Skills, third-party Skills/plugins and Claude Code Hooks in this existing Buildwise AI project.
+Your task is to perform a comprehensive validation of all these implementations.
+IMPORTANT:
+* Work only inside the existing project.
+* Do not create a separate demo application.
+* Do not execute destructive commands.
+* Do not modify application source code.
+* Do not commit or push anything.
+* Never claim a Skill or Hook works unless you have verified it.
+* Preserve all existing project configurations.
+PHASE 1 — Discover and audit Skills
+Discover all installed Skills from:
+1. Project-level .claude/skills/
+2. User-level Skills, where accessible.
+3. Installed Claude Code plugins.
+4. Third-party Skills such as Caveman and Superpowers.
+Identify and validate:
+A. Custom Code Review Skill
+* Verify its SKILL.md and frontmatter.
+* Verify its instructions.
+* Verify references to code-reviewer, test-analyst and security-auditor agents.
+* Invoke the Skill if available.
+* Run a read-only review of the current Git changes.
+* Verify that it reports findings without modifying files.
+B. Caveman Skill
+* Verify its installation and instructions.
+* Identify its invocation method.
+* Invoke it using the documented method.
+* Verify that it changes communication style as intended.
+* Do not assume it is active merely because it is installed.
+C. Superpowers
+* Verify the plugin installation.
+* Discover the available Skills.
+* Identify brainstorming, planning, implementation, testing and debugging workflows.
+* Invoke an appropriate non-destructive workflow.
+* Verify that it follows the expected process.
+For each Skill, report:
+* Installation status
+* Invocation method
+* Execution status
+* Actual observed behavior
+* Issues, if any
+Do not invent Skills or claim successful invocation without evidence.
+PHASE 2 — Audit all configured Hooks
+Inspect all existing Claude Code settings and hook scripts.
+Expected Hooks:
+1. PostToolUse — Automatic Python formatting.
+2. PreToolUse — Dangerous Bash command protection.
+3. Stop — Project validation before Claude finishes.
+For each Hook, verify:
+* Correct event name.
+* Correct matcher.
+* Correct command/script path.
+* Valid configuration.
+* Correct JSON input parsing.
+* Correct output and exit-code behavior.
+* Error handling.
+* Timeout behavior.
+* Whether the hook is actually registered and enabled.
+Preserve all existing settings.
+PHASE 3 — Test PostToolUse formatting Hook
+Perform a controlled test:
+1. Create a temporary Python test file with intentionally inconsistent formatting.
+2. Trigger a Claude Code Write or Edit operation on that file.
+3. Verify that the PostToolUse hook executes.
+4. Verify that Ruff formats the file.
+5. Create a temporary .txt file with deliberately irregular whitespace.
+6. Trigger a Write or Edit operation.
+7. Verify that the text file remains unchanged.
+Use only temporary test files created specifically for this exercise.
+PHASE 4 — Test PreToolUse safety Hook
+Test the safety script independently using simulated hook JSON payloads.
+Blocked test cases:
+* rm -rf test-folder
+* git reset --hard
+* git clean -fd
+* git push --force
+Allowed test cases:
+* git status
+* git diff
+* python --version
+* pytest --version
+Verify the return codes and error messages.
+IMPORTANT:Never execute the actual destructive commands, even as a test. Do not rely on a simulated test to claim that live Claude Code interception has been verified. Report script-level validation and runtime registration separately.
+PHASE 5 — Test Stop Hook
+1. Inspect the actual Stop hook implementation.
+2. Verify that it uses the documented Stop hook input and output protocol.
+3. Verify the stop_hook_active safeguard.
+4. Simulate a successful validation scenario.
+5. Simulate a failed validation scenario.
+6. Verify that failed validation returns actionable feedback.
+7. Trigger one harmless real Claude Code turn to confirm the Stop hook is registered and invoked.
+Do not intentionally break application source code.
+Avoid repeated full test-suite executions or infinite continuation loops.
+PHASE 6 — Integration and regression testing
+Verify:
+* All existing Skills remain discoverable.
+* Existing custom agents remain available.
+* Caveman and Superpowers remain installed.
+* All three Hooks coexist.
+* Existing permissions and .env deny rules remain intact.
+* No application source files have been unintentionally modified.
+* No secrets have been exposed.
+* Git working tree changes are clearly identified.
+Run appropriate existing tests if safe and practical.
+PHASE 7 — Final validation report
+Produce a structured report with these columns:
+Component	Expected behavior	Test performed	Result	Evidence
+Use these statuses:
+* PASS
+* FAIL
+* PARTIAL
+* NOT TESTED
+Also provide:
+1. Skills successfully validated.
+2. Hooks successfully validated.
+3. Hooks tested only through simulation.
+4. Runtime integration issues.
+5. Configuration or implementation problems.
+6. Recommended fixes, prioritized by severity.
+7. Final Git status and list of files modified during testing.
+If any component fails, explain the failure and propose a fix. Do not silently modify existing configurations or application files.
+Clean up only temporary test files created by this validation exercise.
+The final report must distinguish actual execution evidence from assumptions.
+
+
+SessionStart Hook Prompt:
+Implement a SessionStart hook in our existing Buildwise AI project.
+Objective:Automatically provide useful project context whenever a Claude Code session starts or resumes.
+Implementation:
+1. Create .claude/hooks/session_context.py.
+2. Register it under the SessionStart event in our existing Claude Code settings.
+3. Use the existing project virtual environment only if required. Prefer Python standard library.
+4. Read the hook input JSON from stdin.
+5. Identify the project directory using CLAUDE_PROJECT_DIR or the provided cwd or pwd.
+6. Collect the following information:
+    * Project directory.
+    * Current Git branch.
+    * Git working-tree status (short format).
+    * Three most recent Git commits.
+    * Presence of README.md, CLAUDE.md, requirements.txt and pytest.ini.
+7. Print a compact, readable summary to stdout so Claude receives it as session context.
+8. Handle missing Git repositories and unavailable commands gracefully.
+9. Set reasonable command timeouts.
+10. Never read or expose .env files, API keys, credentials or other secrets.
+11. Do not run tests, install dependencies or modify application files.
+12. Preserve every existing hook and setting, including PostToolUse, PreToolUse and Stop.
+Testing:
+* Validate the script with simulated SessionStart input.
+* Verify its output contains the expected project context.
+* Verify it handles missing Git information safely.
+* Validate the final settings JSON.
+* Explain how to verify it through a fresh Claude Code session.
+Do not commit or push anything.
+
+
+Implement prompt-based hook:
+Implement a prompt-based PreToolUse hook in our existing Buildwise AI project.
+Objective:Use an LLM-based evaluation to identify potentially risky edits to security-sensitive files.
+Requirements:
+1. Inspect the existing hook configuration.
+2. Identify important security-sensitive files in this project, such as authentication, authorization, JWT, environment configuration and security-related modules.
+3. Configure a prompt-based hook using:
+    * Event: PreToolUse
+    * Matcher: Edit
+    * Type: prompt
+4. The prompt should evaluate whether the proposed edit could:
+    * Weaken authentication or authorization.
+    * Expose secrets or credentials.
+    * Disable security validation.
+    * Introduce an obvious security vulnerability.
+5. Return a structured allow/block decision using the documented Claude Code prompt-hook protocol.
+6. Do not block ordinary edits without a meaningful security concern.
+7. Preserve all existing hooks and settings.
+8. Do not modify application source files.
+Testing:
+* Test a harmless edit scenario using simulated hook input where possible.
+* Test a hypothetical risky authentication modification without actually applying it.
+* Verify the hook configuration and response protocol.
+* Explain the limitations and additional model-call cost.
+Do not commit or push anything.
+
+
+

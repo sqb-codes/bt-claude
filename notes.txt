@@ -517,3 +517,152 @@ claude --worktree doc-status
 claude --worktree eval-fix
 claude --worktree history-cap
 
+
+Sub-agents
+- sub-agent is a specialized AI agent that Claude code delegate task to.
+
+Multiple Session vs Subagents
+- You start separate sessions
+- Main Claude delegates task
+
+Built-in subagents
+- Explore - Read-only codebase exploration
+- Plan - Research and planning
+- General purpose - Complex tasks involving research and implementation
+
+
+Usage of subagents:
+1. Investigate large codebase - Explore sub-agents
+2. Review security - Security-focused sub-agents
+
+Custom sub-agents
+- we want to build our own custom specialized subagents
+
+Project-level custom agents
+code-reviewer - Code quality and maintainability review
+test-analyst - Test coverage and missing test cases
+security-auditor - Security and vulenrability review
+
+
+===========================
+
+Skills and Hooks
+
+- Claude Code Skills
+- Claude Code Hooks
+- MCP
+
+Skill
+- reusable set of instrcutions that teaches claude how to perform a particular task
+
+
+We want the following behavior:
+* Manually invoke it using /code-review.
+* Accept a target file or directory.
+* Automatically review Git changes when no target is supplied.
+* Permit read-only investigation tools without repeated permission prompts.
+* Use a suitable reasoning effort.
+
+
+Install caveman skills using terminal:
+claude plugin marketplace add JuliusBrussee/caveman
+claude plugin install caveman@caveman
+
+Install superpowers skills directly using claude session:
+/plugin install superpowers@claude-plugins-official
+
+=============================
+
+Hooks
+- Automated actions that are triggered by specific events
+
+For example:
+- Run a particular script after claude edits a file
+- Run tests after code changes
+- Validates files before claude finishes a task
+
+Hook Lifecycle:
+Event
+- SessionStart
+- UserPromptSubmit
+- PreToolUse
+- PostToolUse
+- Stop
+- PreCompact
+
+/hooks
+
+Creating our first hook:
+Whenever claude code creates or edits a file, automatically run the project's formatter
+
+Step-1: Identify the formatter
+Step-2: Implement the hook safely
+
+PreToolUse
+- It can inspect the command and block selected dangerous operations before they execute
+
+Exit 0: allow the operations to continue
+Exit 2: block the operation and return an error to Claude
+
+
+Stop Hook:
+Whenever claude says implementation is completed but tests haven't passed or code has syntax errors.
+- Claude completes the response
+- Stop hook executes
+- Run validation check
+- pass
+- fail - ask claude to continue
+
+
+SessionStart Hook
+- Current git branch
+- Worktree detect
+- Recent commits
+
+Advanced Hooks:
+- Command - Execute a python/shell script
+- prompt - Uses a LLM to evaluate a decision
+- agent - Runs a subagent with tools
+- http - Sends a HTTP request to an endpoint
+- mcp_tool - Calls a connected mcp_tool
+
+==========================================
+
+MCP - Model Context Protocol
+
+- Check Git issues
+- Connect to database
+- Check updated project documentation
+
+Component of MCP:
+Host - Claude Code
+Client - Connect the host to MCP server
+Server - Expose tools, resources and prompts
+
+
+MCP Server provides:
+Tools - Perform actions
+Resources - Provided information
+Prompts - Provide reusable prompt templates
+
+Check Claude Code MCP available servers:
+claude mcp list
+or
+Inside Claude session - /mcp 
+
+MCP Transport: stdio vs Streamable HTTP
+- transport defines how MCP messages travel between the client and server
+
+stdio - communication through standard input output
+Streamable HTTP - communication over HTTP, with optional streaming
+
+Important rules for MCP:
+1. stdout must contain valid MCP message only
+2. Use stderr for debugging and logging
+3. The client manages the server process
+4. No separate HTTP port is required
+
+stdio
+- Communication - stdin/stdout
+- Server process - spawned by client
+
