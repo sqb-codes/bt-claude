@@ -887,3 +887,94 @@ Goal-Based autonomous execution
 
 /goal Verify the  implementation in BuildWise AI. First identify the correct non-live test commands from the project configuration and existing documentation. Run the relevant tests, investigate failures, and fix only defects related to the autonomous execution features implemented. After each fix, rerun the relevant tests. Completion condition: all relevant non-live tests pass with exit code 0, no unrelated files are modified, and you provide the exact test commands and final results. Stop after 5 turns if the condition is not met. Never make live API calls or perform Git commits or pushes.
 
+
+Headless Mode
+claude -p "Explain the Buildwise AI working"
+
+claude -p "Summarise Buildwise AI architecture" --output-format json
+
+claude -p "Review Buildiwse AI architecture" \
+--output-format stream-json \
+--verbose \
+--include-partial-messages 
+
+
+claude -p "Inspect the project structure" \
+--allowed-tools "Read" "Glob" "grep"
+
+claude --cloud "Audit Buildwise AI for achitectural issues"
+
+
+/schedule
+
+
+Claude Agent SDK
+pip install claude-agent-sdk
+
+
+================================
+
+Plugins and CI/CD
+
+Plugins: - Buildwise Engineering Plugin
+- Package skills, subagents, hooks into a reusable logic
+
+Claude in GitHub Actions
+- Implement @claude mentions, automated workflows, schedule runs
+
+Claude in GitLab CI/CD
+
+Automated security review
+
+Plugins:
+- Skills
+- Subagents
+- Hooks
+- MCP Servers
+- Plugin manifest: contains plugin identity and metadata
+
+
+Inside buildwise-ai:
+mkdir -p plugins/buildwise-engineering-ai/.claude-plugin
+mkdir -p plugins/buildwise-engineering-ai/skills/engineering-review
+mkdir -p plugins/buildwise-engineering-ai/agents
+mkdir -p plugins/buildwise-engineering-ai/hooks
+
+Copy agents from .claude/agents and paste in plugins agents:
+cp -R .claude/agents/ plugins/buildwise-engineering-ai/agents
+
+Test the plugin locally:
+claude --plugin-dir ./plugins/buildwise-engineering-ai
+
+Then enter in claude:
+/builwise-engineering:engineering-review
+
+
+Plugin Marketplace and Distribution
+
+Validate the marketplace:
+claude plugin validate ./plugins
+
+Now register the plugin on local marketplace
+claude plugin marketplace add ./plugins
+
+Check the registered marketplace:
+claude plugin marketplace list
+
+Install the plugin:
+claude plugin install buildwise-engineering@buildwise-marketplace
+
+In case you want to update plugin:
+claude plugin marketplace update buildwise-marketplace
+
+Check if our plugin is available in plugins list:
+claude plugins list
+
+Two separate controls:
+1. Marketplace allow list
+2. Plugin access policy
+
+For organisation-managed plugin distribution...
+- installed by default
+- available to install
+- required

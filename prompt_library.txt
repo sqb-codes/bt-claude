@@ -991,3 +991,162 @@ Do not modify application code.
 
 Test Goal Prompt:
 /goal Verify the  implementation in BuildWise AI. First identify the correct non-live test commands from the project configuration and existing documentation. Run the relevant tests, investigate failures, and fix only defects related to the autonomous execution features implemented. After each fix, rerun the relevant tests. Completion condition: all relevant non-live tests pass with exit code 0, no unrelated files are modified, and you provide the exact test commands and final results. Stop after 5 turns if the condition is not met. Never make live API calls or perform Git commits or pushes.
+
+
+Add streaming responses in claude agent sdk:
+First inspect the current core/sdk_agent.py and the installed Claude Agent SDK version. Use the actual installed SDK types and APIs.
+Requirements:
+1. Add a streaming method to the existing SDK agent.
+2. Use query() and asynchronously iterate over incoming messages.
+3. Handle message types separately:
+    * AssistantMessage: inspect content blocks and yield TextBlock text incrementally.
+    * UserMessage: handle tool-result messages without treating them as assistant output.
+    * SystemMessage: handle or ignore appropriately.
+    * ResultMessage: capture final result metadata, including usage and cost fields when available in the installed version.
+4. Preserve the existing non-streaming method and its return contract.
+5. Avoid printing raw message objects or internal tool payloads to end users.
+6. Handle SDK exceptions gracefully.
+7. Keep the implementation asynchronous.
+8. Add unit tests using mocked SDK message streams:
+    * Multiple assistant text blocks.
+    * Tool interaction messages.
+    * Final result metadata.
+    * SDK exception.
+    * Empty response.
+9. Do not make live API calls during tests.
+10. Do not modify the existing BuildWiseAgent or other agent architecture.
+Expose a clean interface so the REPL can consume text chunks later. Do not integrate it into the main REPL yet.
+Run relevant tests and report the changes and test results.
+Keep the implementation minimal and consistent with the existing project conventions.
+
+
+
+Now implement remaining Modules inside the existing BuildWise AI project.
+IMPORTANT:
+* Inspect the existing implementation before making changes.
+* Use the installed Claude Agent SDK version and its actual documented APIs.
+* Do not create a separate demo application.
+* Do not replace the existing Anthropic API-based BuildWise architecture.
+* Keep the SDK implementation isolated and modular.
+* Reuse existing engineering tools and business logic wherever appropriate.
+* Follow the existing project conventions.
+* Do not expose credentials or sensitive data.
+* Add mocked unit tests; avoid unnecessary live API calls.
+* Do not stop after each milestone. Complete all remaining milestones and then report.
+Custom Python Tools
+Implement custom engineering tools for the SDK-based BuildWise agent.
+Requirements:
+1. Create a modular custom tool implementation.
+2. Expose relevant existing BuildWise capabilities, such as:
+    * Equipment lookup.
+    * Technical query lookup.
+    * Engineering document search.
+    * Property or construction-related information where relevant to existing project functionality.
+3. Use the Claude Agent SDK's supported custom tool mechanism.
+4. Validate all tool inputs.
+5. Return structured and useful tool results.
+6. Handle invalid inputs and execution failures safely.
+7. Ensure tool descriptions are clear enough for Claude to select the correct tool.
+8. Do not duplicate existing business logic.
+In-Process MCP Server
+Implement an in-process MCP server using the SDK's supported MCP integration.
+Requirements:
+1. Create a dedicated MCP server module.
+2. Register the engineering tools as MCP tools.
+3. Connect this server to the BuildWise SDK agent.
+4. Use the SDK's supported in-process MCP server configuration.
+5. Add input validation and structured responses.
+6. Test each tool independently.
+7. Verify that the Claude agent can discover and invoke these tools.
+Keep the MCP implementation modular because we may later expose the same engineering tools through a standalone MCP server.
+Subagents and Delegation
+Implement specialized engineering subagents.
+Suggested agents:
+1. Technical Specialist — engineering questions and technical analysis.
+2. Document Analyst — technical document retrieval and analysis.
+3. Equipment Specialist — equipment-related queries.
+Requirements:
+* Use the SDK's supported subagent definition and delegation mechanism.
+* Define clear responsibilities for each subagent.
+* Prevent unnecessary overlapping responsibilities.
+* Configure only the tools each subagent needs.
+* Implement a supervisor-style coordination approach where appropriate.
+* Return structured specialist findings to the main BuildWise agent.
+* Avoid uncontrolled delegation or recursive agent spawning.
+Reuse existing specialist logic if it can be safely adapted.
+Hooks, Permissions and Human Approval
+Implement safety and execution controls.
+Requirements:
+1. Add supported SDK hooks for relevant lifecycle events.
+2. Log tool execution start, completion and failure.
+3. Validate tool inputs before execution.
+4. Implement restrictive tool permissions.
+5. Add human approval for potentially consequential actions.
+6. Deny sensitive actions by default when approval is unavailable.
+7. Keep read-only engineering tools available without unnecessary approval.
+8. Ensure secrets, user credentials and sensitive document contents are not written to logs.
+Do not introduce destructive operations merely to demonstrate approval.
+Sessions, Resume and Context Management
+Enhance persistent conversations.
+Requirements:
+1. Support session ID capture.
+2. Support continuing or resuming an existing session using the SDK's documented mechanism.
+3. Implement conversation lifecycle management.
+4. Handle session errors and expired sessions gracefully.
+5. Add a clean mechanism to start a new conversation.
+6. Avoid mixing context between different users or conversations.
+7. Keep session metadata separate from sensitive conversation content.
+8. Add tests for session lifecycle and resume behavior using mocks where possible.
+Do not claim that a session survives restarts unless the implementation actually verifies that behavior.
+Production Integration
+Prepare the SDK-based implementation for integration into BuildWise AI.
+Requirements:
+1. Create a clean SDK agent entry point.
+2. Provide a selectable execution mode:
+    * Existing BuildWise agent.
+    * Claude Agent SDK agent.
+3. Preserve backward compatibility with the existing application.
+4. Keep the existing REPL working.
+5. Allow the SDK agent to use the custom engineering tools and MCP server.
+6. Support persistent conversations.
+7. Support structured execution results and useful error handling.
+8. Add configuration for model selection, maximum turns and permitted tools.
+9. Add appropriate logging and execution metadata.
+10. Avoid exposing API keys, internal prompts or sensitive tool payloads.
+Do not hardcode model identifiers without checking the installed SDK and current supported configuration.
+Testing and Quality Requirements
+After implementation:
+1. Run the complete existing test suite.
+2. Run all new SDK-specific unit tests.
+3. Test custom tool invocation.
+4. Test MCP tool discovery and execution.
+5. Test specialist delegation.
+6. Test permission denial and approval behavior.
+7. Test persistent conversations and session resume.
+8. Test both existing and SDK execution modes.
+9. Ensure the original BuildWise agent continues working.
+10. Fix regressions introduced by these changes.
+Avoid unnecessary live Claude API calls. Clearly identify which integration tests require real credentials or external services.
+Expected Final Architecture
+Organize the SDK implementation into clear modules, for example:
+* core/sdk_agent.py
+* core/sdk_conversation.py
+* core/sdk_tools.py
+* core/sdk_mcp_server.py
+* core/sdk_subagents.py
+* core/sdk_hooks.py
+* core/sdk_session_manager.py
+You may adjust this structure if the existing architecture suggests a better design.
+Final Report
+When everything is complete, provide:
+1. Final directory structure.
+2. Explanation of the execution architecture.
+3. How to run the SDK agent.
+4. How to select between existing and SDK execution modes.
+5. How custom tools, MCP and subagents work together.
+6. How approval and permissions work.
+7. How sessions are resumed.
+8. Test results and any remaining limitations.
+9. Any manual setup or credentials still required.
+Do not silently skip any milestone. If a feature cannot be implemented with the installed SDK version, explain the exact limitation and provide the compatible alternative.
+Prioritize correctness, modularity, security and compatibility over unnecessary complexity.
