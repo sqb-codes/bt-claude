@@ -693,3 +693,197 @@ Exercise - Implement the front-end using React:
 3. Refactor code and structure into backend and front-end
 4. Refactor backend code and add FastAPI
 5. Implement front-end and test end to end
+
+
+===============================
+
+
+Multi-agent Orchestration
+Orchestration Patterns:
+1. Sequential - Agent executes one after another
+2. Parallel - Independent agents executes simultaneously
+3. Supervisor - One agent delegates and review
+4. Fan-out/Fan-in - Distribute task, collect result
+5. Reflection - An agent reviews another agent's output
+
+
+M1 — Refactor BuildWiseAgent
+Our first implementation goal is to make BuildWiseAgent reusable by multiple specialist agents without changing existing behaviour.
+Implement M1 — Refactor BuildWiseAgent for multi-agent orchestration.
+1. Allow BuildWiseAgent to accept configurable tools and a configurable tool executor, keeping existing defaults unchanged.
+2. Introduce AgentRunResult with: status, answer, tool_results, rounds and stop_reason.
+3. Implement run(task) returning AgentRunResult.
+4. Keep chat(task) backward-compatible by wrapping run() and preserving its existing return behaviour.
+5. Preserve history management, tool validation, error handling and existing single-agent behaviour.
+6. Update and add focused tests.
+Inspect the existing implementation before editing. Do not refactor unrelated modules or implement specialist agents yet.
+Run the complete test suite and report changed files, design decisions and test results.
+
+Success criterion: Existing BuildWise AI functionality continues working exactly as before, but we now have the foundation to create independent specialist agents.
+
+
+Introduce a registry so each agent can have its own tool set while preserving existing validation.
+Tool Register Implementation prompt:
+Refactor the existing tool execution infrastructure into a reusable registry object that manages tool schemas, handlers, required arguments and validation.
+Requirements:
+1. Create a registry that can be instantiated with different tool sets.
+2. Preserve all existing validation and error-handling behaviour.
+3. Keep the existing execute_tool() function as a backward-compatible wrapper using the default registry.
+4. Ensure existing BuildWiseAgent and MCP integrations continue working.
+5. Add tests for custom registries, invalid tools, missing arguments and existing tool execution.
+Inspect the current M1 implementation before making changes. Avoid unrelated refactoring.
+
+
+
+Implementation prompt for Specialist Output Contracts:
+Specialist Output Contracts in BuildWise AI.
+1. Add Pydantic schemas: CitedFact and SpecialistReport.
+2. SpecialistReport should contain status (complete, partial, no_evidence, failed), facts, missing_information, discrepancies and human_review_required.
+3. Add deterministic validation to verify that every fact citation matches the actual tool-result citations provided by that specialist.
+4. Reject or flag unsupported facts. Handle empty evidence and invalid reports safely.
+5. Extract reusable JSON parsing and untrusted-content handling utilities from engineering_workflow.py into a shared module, preserving backward compatibility.
+6. Add focused tests for valid reports, invalid schemas, unmatched citations, empty evidence and untrusted content.
+Do not implement specialist agents or the supervisor yet.
+
+
+Implementation prompt for 3 specialist agents:
+Specialist Agents in BuildWise AI.
+Create three independent specialist agents:
+1. Equipment Specialist — equipment_lookup only.
+2. Technical Query Specialist — technical_query_lookup only.
+3. Engineering Document Specialist — document_search only.
+Requirements:
+* Create a reusable AgentSpec defining agent name, prompt file, tool registry, model and maximum tool rounds.
+* Give each specialist a dedicated system prompt with clear responsibilities, boundaries and instructions to return a valid SpecialistReport.
+* Reuse the refactored BuildWiseAgent, ClaudeClient, tool registry and M3 validation utilities.
+* Each specialist must receive an isolated task and fresh conversation history.
+* Return validated SpecialistReport objects.
+* Use the existing model configuration appropriately; don't introduce unnecessary API calls.
+* Add focused tests using FakeClaudeClient for all three specialists, including failure and validation scenarios.
+* Keep the existing single-agent application and MCP integrations working.
+Inspect the current implementation before editing. Do not implement the supervisor or parallel execution yet.
+
+
+
+Implementation prompt for Supervisor Agent
+Engineering Supervisor Agent in BuildWise AI.
+Create a supervisor that coordinates the three existing specialist agents.
+Requirements:
+1. Create delegation tools:
+    * ask_equipment_specialist
+    * ask_tq_specialist
+    * ask_document_specialist
+2. The supervisor must use only these delegation tools, not the underlying engineering tools directly.
+3. Implement delegation handlers using the existing specialist agents and validated SpecialistReport contracts.
+4. Allow Claude to decide which specialists are needed based on the user's request.
+5. Support multiple delegation requests in one supervisor response, but execute them sequentially for now.
+6. Allow follow-up delegation when one specialist's findings reveal a dependency.
+7. Pass structured, validated reports back to the supervisor for final synthesis.
+8. Preserve citations, identify cross-specialist discrepancies and flag human review when necessary.
+9. Add a configurable API-call budget per user request to prevent excessive delegation.
+10. Add BUILDWISE_MODE configuration: single (default) or supervisor. Keep the existing single-agent mode unchanged.
+11. Add tests for delegation, multiple specialists, follow-up delegation, budget exhaustion and specialist failures.
+Inspect the current implementation before editing. Reuse existing components and avoid unrelated refactoring. Do not implement parallel execution yet.
+
+
+
+1. What if a specialist agent fails ?
+2. What if supervisor fail ?
+3. What if API Call budget exhausted ?
+4. What if we get Invalid specialist output ?
+5. How would you identify a particular run is partial or incomplete ?
+
+
+
+Fan-in/Fan-out
+- Use ThreadPoolExecutor
+
+
+Evaluation and Benchmarking
+- Single Agent
+- Sequential Supervisor
+- Parallel Agent
+
+Answer accuracy
+Completeness
+Latency
+Cost
+Failure recovery
+
+=================================
+
+Loops and Goals
+
+Agent Loop
+- controlled execution life cycle
+
+1. Receive goal
+- Understand the desired outcome
+2. Plan and Execute
+- Call model, tools, or specialist agents
+3. Verify results
+- Check weather the goal is actually achieved
+4. Decision gate
+- Complete, retry, recover or request approval
+
+
+Production grade loop explicit safeguards:
+- Stop condition - What counts as completion
+- Verification gates - Never trust agent's claim without checking
+- Budgets - Limit iterations, execution time and token consumption
+- Retries - Retry recoverables failures and limits
+
+
+Structured Agent Run:
+RunBudget
+RunResult
+run(goal)
+chat(goal)
+
+Implement in the existing BuildWise AI project: structured agent runs with execution budgets.
+Requirements:
+1. Inspect the existing BuildWiseAgent and configuration before editing.
+2. Introduce RunBudget with:
+    * max_rounds
+    * max_seconds
+    * max_total_tokens
+3. Introduce a Pydantic RunResult with:
+    * status: completed, needs_review, budget_exhausted, truncated, refused, paused or error
+    * answer, rounds, tool_calls
+    * input_tokens, output_tokens, elapsed_s
+    * stop_detail
+4. Move the existing execution loop into run(goal) -> RunResult.
+5. Keep chat(goal) backward-compatible, returning a string.
+6. Add MAX_RUN_SECONDS=120 and MAX_RUN_TOKENS=50000 to configuration, following existing validation conventions.
+7. Check time and cumulative token budgets before every API call. Preserve the existing final-round behaviour: when the budget is reached, make a final text-only attempt if sufficient budget remains; otherwise return a structured budget_exhausted result.
+8. Accumulate input/output token usage from API responses, including cache-related usage where available, without double-counting.
+9. Preserve existing history-commit rules, error handling, timeout and retry behaviour.
+10. Update tests for RunResult, budget enforcement, token accounting and chat() backward compatibility.
+Constraints:
+* No new framework or dependency.
+* Do not implement loop detection, citation verification, approval gates or telemetry in this step.
+* Do not modify unrelated modules.
+* Run relevant tests and report the results.
+First inspect the implementation details, then make the changes.
+
+
+Autonomous execution
+/loop and loop.md
+
+/loop 1m
+/loop 5m check buildwise tests
+
+Goal-Based autonomous execution
+
+/loop 5m - loop - Check after every 5 minutes
+/goal - keep fixing tests until they pass
+
+1. You define a measurable completion condition
+2. Claude start working immediately
+3. After each turn, a separate evaluator check whether the condition has been met
+4. If not, Claude continues working
+5. The goal clears when achieved or judged impossible
+
+
+/goal Verify the  implementation in BuildWise AI. First identify the correct non-live test commands from the project configuration and existing documentation. Run the relevant tests, investigate failures, and fix only defects related to the autonomous execution features implemented. After each fix, rerun the relevant tests. Completion condition: all relevant non-live tests pass with exit code 0, no unrelated files are modified, and you provide the exact test commands and final results. Stop after 5 turns if the condition is not met. Never make live API calls or perform Git commits or pushes.
+

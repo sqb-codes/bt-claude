@@ -740,3 +740,254 @@ STRICT RULES:
 * Do not create a second server configuration with the same name.
 * Do not claim successful registration until it is verified.
 FINAL REPORT:Provide the preflight results, exact registration command, verification steps, and three functional test prompts.
+
+
+
+M1 — Refactor BuildWiseAgent
+Our first implementation goal is to make BuildWiseAgent reusable by multiple specialist agents without changing existing behaviour.
+Implement M1 — Refactor BuildWiseAgent for multi-agent orchestration.
+1. Allow BuildWiseAgent to accept configurable tools and a configurable tool executor, keeping existing defaults unchanged.
+2. Introduce AgentRunResult with: status, answer, tool_results, rounds and stop_reason.
+3. Implement run(task) returning AgentRunResult.
+4. Keep chat(task) backward-compatible by wrapping run() and preserving its existing return behaviour.
+5. Preserve history management, tool validation, error handling and existing single-agent behaviour.
+6. Update and add focused tests.
+Inspect the existing implementation before editing. Do not refactor unrelated modules or implement specialist agents yet.
+Run the complete test suite and report changed files, design decisions and test results.
+
+
+Tool Register Implementation prompt:
+Refactor the existing tool execution infrastructure into a reusable registry object that manages tool schemas, handlers, required arguments and validation.
+Requirements:
+1. Create a registry that can be instantiated with different tool sets.
+2. Preserve all existing validation and error-handling behaviour.
+3. Keep the existing execute_tool() function as a backward-compatible wrapper using the default registry.
+4. Ensure existing BuildWiseAgent and MCP integrations continue working.
+5. Add tests for custom registries, invalid tools, missing arguments and existing tool execution.
+Inspect the current M1 implementation before making changes. Avoid unrelated refactoring.
+
+
+
+Implementation prompt for Specialist Output Contracts:
+Specialist Output Contracts in BuildWise AI.
+1. Add Pydantic schemas: CitedFact and SpecialistReport.
+2. SpecialistReport should contain status (complete, partial, no_evidence, failed), facts, missing_information, discrepancies and human_review_required.
+3. Add deterministic validation to verify that every fact citation matches the actual tool-result citations provided by that specialist.
+4. Reject or flag unsupported facts. Handle empty evidence and invalid reports safely.
+5. Extract reusable JSON parsing and untrusted-content handling utilities from engineering_workflow.py into a shared module, preserving backward compatibility.
+6. Add focused tests for valid reports, invalid schemas, unmatched citations, empty evidence and untrusted content.
+Do not implement specialist agents or the supervisor yet.
+
+
+
+Implementation prompt for 3 specialist agents:
+Specialist Agents in BuildWise AI.
+Create three independent specialist agents:
+1. Equipment Specialist — equipment_lookup only.
+2. Technical Query Specialist — technical_query_lookup only.
+3. Engineering Document Specialist — document_search only.
+Requirements:
+* Create a reusable AgentSpec defining agent name, prompt file, tool registry, model and maximum tool rounds.
+* Give each specialist a dedicated system prompt with clear responsibilities, boundaries and instructions to return a valid SpecialistReport.
+* Reuse the refactored BuildWiseAgent, ClaudeClient, tool registry and M3 validation utilities.
+* Each specialist must receive an isolated task and fresh conversation history.
+* Return validated SpecialistReport objects.
+* Use the existing model configuration appropriately; don't introduce unnecessary API calls.
+* Add focused tests using FakeClaudeClient for all three specialists, including failure and validation scenarios.
+* Keep the existing single-agent application and MCP integrations working.
+Inspect the current implementation before editing. Do not implement the supervisor or parallel execution yet.
+
+
+
+Implementation prompt for Supervisor Agent
+Engineering Supervisor Agent in BuildWise AI.
+Create a supervisor that coordinates the three existing specialist agents.
+Requirements:
+1. Create delegation tools:
+    * ask_equipment_specialist
+    * ask_tq_specialist
+    * ask_document_specialist
+2. The supervisor must use only these delegation tools, not the underlying engineering tools directly.
+3. Implement delegation handlers using the existing specialist agents and validated SpecialistReport contracts.
+4. Allow Claude to decide which specialists are needed based on the user's request.
+5. Support multiple delegation requests in one supervisor response, but execute them sequentially for now.
+6. Allow follow-up delegation when one specialist's findings reveal a dependency.
+7. Pass structured, validated reports back to the supervisor for final synthesis.
+8. Preserve citations, identify cross-specialist discrepancies and flag human review when necessary.
+9. Add a configurable API-call budget per user request to prevent excessive delegation.
+10. Add BUILDWISE_MODE configuration: single (default) or supervisor. Keep the existing single-agent mode unchanged.
+11. Add tests for delegation, multiple specialists, follow-up delegation, budget exhaustion and specialist failures.
+Inspect the current implementation before editing. Reuse existing components and avoid unrelated refactoring. Do not implement parallel execution yet.
+
+
+Implementation prompt
+Failure Handling, Deadlines and Recovery in BuildWise AI.
+Harden the existing multi-agent supervisor workflow.
+1. Handle specialist API errors, refusals, truncation, invalid reports and exhausted tool rounds.
+2. Support partial and failed SpecialistReport outcomes.
+3. Add configurable per-specialist deadlines and an overall question deadline.
+4. Preserve the existing API-call budget.
+5. Ensure failed specialists are reported as "not checked", never "not found".
+6. Allow the supervisor to synthesize available reports when another specialist fails, clearly disclosing gaps.
+7. Ensure failed or incomplete runs do not corrupt conversation history.
+8. Add tests for every failure scenario, including timeout and partial success.
+Inspect the existing implementation first. Account for the fact that synchronous SDK calls may not be cancellable once started. Avoid unrelated refactoring.
+
+
+Inspect AI's current execution loop
+Inspect the existing BuildWise AI project to prepare for next module: Loops, Goals & Autonomous Runs.
+Focus on:
+* Current agent execution loop and control flow.
+* How the supervisor handles repeated execution and completion.
+* Existing retry and failure-recovery mechanisms.
+* Parallel execution and timeout handling.
+* Whether iteration, time and token budgets exist.
+* Whether verification and human approval gates exist.
+* Existing tests covering these behaviours.
+Do not modify any files.
+Return:
+1. Current execution flow.
+2. Features already implemented.
+3. Missing capabilities.
+4. Recommended minimal implementation plan for a production-grade autonomous loop.
+Reuse existing architecture. Do not introduce a new framework or standalone example.
+
+
+
+Implement in the existing BuildWise AI project: structured agent runs with execution budgets.
+Requirements:
+1. Inspect the existing BuildWiseAgent and configuration before editing.
+2. Introduce RunBudget with:
+    * max_rounds
+    * max_seconds
+    * max_total_tokens
+3. Introduce a Pydantic RunResult with:
+    * status: completed, needs_review, budget_exhausted, truncated, refused, paused or error
+    * answer, rounds, tool_calls
+    * input_tokens, output_tokens, elapsed_s
+    * stop_detail
+4. Move the existing execution loop into run(goal) -> RunResult.
+5. Keep chat(goal) backward-compatible, returning a string.
+6. Add MAX_RUN_SECONDS=120 and MAX_RUN_TOKENS=50000 to configuration, following existing validation conventions.
+7. Check time and cumulative token budgets before every API call. Preserve the existing final-round behaviour: when the budget is reached, make a final text-only attempt if sufficient budget remains; otherwise return a structured budget_exhausted result.
+8. Accumulate input/output token usage from API responses, including cache-related usage where available, without double-counting.
+9. Preserve existing history-commit rules, error handling, timeout and retry behaviour.
+10. Update tests for RunResult, budget enforcement, token accounting and chat() backward compatibility.
+Constraints:
+* No new framework or dependency.
+* Do not implement loop detection, citation verification, approval gates or telemetry in this step.
+* Do not modify unrelated modules.
+* Run relevant tests and report the results.
+First inspect the implementation details, then make the changes.
+
+
+Detect infinite loop
+We want BuildWise AI to detect this and prevent unnecessary execution.
+Implementation requirements
+* Track each tool call using (tool_name, normalized_input).
+* Block duplicate calls within the same run.
+* Return a structured tool error explaining that the call was already executed.
+* Allow Claude to use the earlier result and choose another action.
+* If repeated calls continue, terminate safely with budget_exhausted and stop_detail="repeated_tool_calls".
+* Preserve existing tool execution and history behaviour.
+
+
+
+Tool timeouts and True Concurrent execution
+Implementation requirements
+1. Use Python's concurrent.futures.ThreadPoolExecutor.
+2. Introduce configurable TOOL_TIMEOUT_SECONDS (default 10).
+3. Execute independent tool calls concurrently.
+4. Preserve original tool-use ordering in Claude's tool results.
+5. Convert timeouts and exceptions into safe is_error: true results.
+6. Ensure timed-out tools do not block the entire agent run.
+7. Preserve existing loop detection and run budgets.
+
+
+
+Deterministic Verification Gates in BuildWise AI.
+Inspect the existing document tools, citation formats, tool results and RunResult before making changes.
+Requirements:
+1. Collect citation identifiers from all tool results during each run.
+2. After generating the final answer, verify:
+    * If retrieved citations exist, the answer must contain at least one of them.
+    * Every document ID cited in the answer must have appeared in the retrieved tool evidence.
+3. If verification fails, send one corrective instruction to Claude asking it to revise the answer using only retrieved evidence. This correction must consume the existing run budget.
+4. Verify the corrected answer again.
+5. If verification still fails, return status="needs_review", preserving the answer and a clear stop_detail/warning.
+6. If no citations were returned by tools, do not incorrectly require citations.
+7. Keep verification deterministic. Do not make an additional LLM call solely to verify citations.
+8. Add unit tests for valid citations, missing citations, fabricated document IDs, successful correction, failed correction and no-citation scenarios.
+9. Preserve existing run budgets, loop detection, concurrent tool execution, history rules and chat() backward compatibility.
+Important:
+* First understand the actual citation formats used by BuildWise AI. Do not invent a new citation syntax.
+* Avoid brittle substring matching where structured document IDs can be extracted reliably.
+* Never silently mark an unverifiable answer as completed.
+* Do not modify unrelated modules.
+Run relevant tests and report the results.
+
+
+Human-in-the-Loop Approval Gate:
+Implement a Human-in-the-Loop Approval Gate in the existing BuildWise AI project.
+Requirements:
+* Inspect the existing tool registry and executor.
+* Introduce REQUIRES_APPROVAL for tools that modify data.
+* Add an optional approval_callback to the appropriate agent/executor interface.
+* Deny risky operations by default when no callback is provided.
+* Request explicit approval before executing a risky tool.
+* Ensure rejected operations never invoke their handlers.
+* Keep existing read-only tools unaffected.
+* Return clear structured approval/denial results.
+* Add unit tests for approval, rejection, missing callback and independent tool authorization.
+* Preserve existing agent-loop, budget, loop-detection and verification behaviour.
+Do not introduce a web server, database or new framework.Avoid unrelated refactoring.Run relevant tests and report the results.
+
+
+
+Structured run telemetry:
+Structured Run Telemetry in the existing BuildWise AI project.
+Inspect the current RunResult, run() implementation and logging configuration first.
+Requirements:
+1. Generate a unique run_id for every agent run.
+2. Record:
+    * final status
+    * rounds
+    * tool calls
+    * input tokens
+    * output tokens
+    * cache read/write tokens when available
+    * elapsed execution time
+    * stop_detail
+3. Emit exactly one structured INFO-level summary per run, including error and early-exit paths.
+4. Use structured logging fields or a consistent machine-readable format.
+5. Never log prompts, user messages, document contents, credentials or sensitive tool inputs.
+6. Keep DEBUG-level details separate from the INFO summary.
+7. Preserve existing RunResult fields and behaviour. Add run_id if appropriate.
+8. Add tests covering successful runs, failures, budget exhaustion and early exits.
+9. Ensure token totals are not double-counted.
+10. Do not introduce a monitoring platform, database or new dependency.
+Do not implement dashboards or model routing in this step.Avoid unrelated refactoring.Run relevant tests and report results.
+
+
+
+Use this Claude Code prompt:
+Let's implement the /loop and loop.md learning exercise in BuildWise AI.
+1. Check the installed Claude Code version.
+2. Inspect the existing .claude directory and check whether loop.md already exists.
+3. If it does not exist, create .claude/loop.md with concise recurring maintenance instructions for BuildWise AI.
+The maintenance instructions should:
+* Check the current Git branch and working tree.
+* Run relevant fast, non-live tests.
+* Identify newly introduced test failures.
+* Review recent changes for obvious engineering issues.
+* Report actionable findings with file references.
+* Never modify files, commit, push, delete or perform risky operations.
+* Avoid repeating expensive checks when nothing has changed.
+1. Do not overwrite an existing loop.md without explaining its current contents first.
+2. Explain how the project-level loop.md is used by bare /loop.
+3. Do not start a scheduled loop yet.
+Do not modify application code.
+
+
+Test Goal Prompt:
+/goal Verify the  implementation in BuildWise AI. First identify the correct non-live test commands from the project configuration and existing documentation. Run the relevant tests, investigate failures, and fix only defects related to the autonomous execution features implemented. After each fix, rerun the relevant tests. Completion condition: all relevant non-live tests pass with exit code 0, no unrelated files are modified, and you provide the exact test commands and final results. Stop after 5 turns if the condition is not met. Never make live API calls or perform Git commits or pushes.
